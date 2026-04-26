@@ -1,0 +1,9 @@
+{
+  "name": "mtg-formatter",
+  "version": "1.0.0",
+  "description": "会議メモを貼り付けるだけで、見出しと箇条書きに自動整形。コピー＆ファイル保存対応。",
+  "scripts": {
+    "dev": "npx serve public",
+    "start": "npx serve public"
+  }
+}

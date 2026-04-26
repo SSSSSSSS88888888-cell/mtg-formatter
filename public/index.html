@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#F5F5F4">
+<title>議事録整形くん - プレーンテキスト→Markdown</title>
+<meta name="description" content="会議メモを貼り付けるだけで、見出しと箇条書きに自動整形。コピー＆ファイル保存対応。">
+<meta property="og:title" content="議事録整形くん">
+<meta property="og:description" content="会議メモを貼り付けるだけで、見出しと箇条書きに自動整形。コピー＆ファイル保存対応。">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#F5F5F4; --surface:#FFFFFF; --surface-2:#EFEEEC; --surface-3:#E7E5E4;
+  --border:#D6D3D1; --border-strong:#A8A29E;
+  --text:#0A0A0A; --text-2:#262626; --dim:#57534E; --dim-2:#78716C;
+  --success:#047857; --danger:#B91C1C; --warning:#B45309;
+  --radius-sm:4px; --radius:6px; --radius-lg:10px;
+  --duration:160ms; --ease:cubic-bezier(0.2,0,0,1);
+  --font-sans:"Inter","Noto Sans JP",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --font-num:"JetBrains Mono","Inter",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --tap:48px;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+html,body{background:var(--bg);color:var(--text);font-family:var(--font-sans);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;letter-spacing:-0.005em;overscroll-behavior-y:none}
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}
+button{font-family:inherit;font-size:inherit;cursor:pointer;background:none;border:none;color:inherit}
+input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+.tnum{font-variant-numeric:tabular-nums}
+.app{flex:1;display:flex;flex-direction:column;max-width:680px;width:100%;margin:0 auto;padding:clamp(12px,4vw,20px) clamp(16px,5vw,28px) 64px}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:4px 0 clamp(20px,5vw,32px)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:13px;letter-spacing:-0.01em}
+.brand-mark{width:28px;height:28px;border-radius:var(--radius-sm);background:var(--text);color:var(--bg);display:grid;place-items:center;font-size:13px;font-weight:700;font-family:var(--font-num);letter-spacing:-0.02em}
+.brand-meta{font-family:var(--font-mono);font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:0.06em;margin-left:2px}
+.icon-btn{width:var(--tap);height:var(--tap);display:grid;place-items:center;border-radius:var(--radius);color:var(--dim);transition:background var(--duration) var(--ease),color var(--duration) var(--ease);-webkit-tap-highlight-color:transparent}
+.icon-btn:hover{background:var(--surface-2);color:var(--text)}
+.icon-btn:active{background:var(--surface-3)}
+.icon-btn svg{width:18px;height:18px}
+.hero{margin-bottom:clamp(24px,6vw,32px)}
+.hero-eyebrow{font-family:var(--font-mono);font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:0.12em;color:var(--dim);margin-bottom:12px;display:inline-flex;align-items:center;gap:8px}
+.hero-eyebrow::before{content:"";width:18px;height:1px;background:var(--border-strong)}
+.hero h1{font-size:clamp(26px,6.5vw,32px);font-weight:800;letter-spacing:-0.035em;line-height:1.1;margin-bottom:10px}
+.hero p{font-size:clamp(13px,3.6vw,14px);color:var(--dim);max-width:48ch;line-height:1.6}
+.field{margin-bottom:18px}
+.field-label{display:flex;align-items:baseline;justify-content:space-between;font-family:var(--font-mono);font-size:11px;font-weight:500;color:var(--dim);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.08em}
+.field-hint{font-family:var(--font-mono);font-size:11px;color:var(--dim-2);margin-top:8px}
+.input-wrap{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);transition:border-color var(--duration) var(--ease)}
+.input-wrap:focus-within{border-color:var(--text)}
+.input-wrap input,.input-wrap select{width:100%;height:var(--tap);padding:0 14px;border:none;background:transparent;outline:none;font-size:15px;font-weight:500;font-family:var(--font-sans);letter-spacing:-0.01em}
+.input-wrap.num input{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-weight:600;font-size:16px}
+.textarea{width:100%;min-height:160px;padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);font-family:var(--font-mono);font-size:13px;line-height:1.55;outline:none;resize:vertical;transition:border-color var(--duration) var(--ease)}
+.textarea:focus{border-color:var(--text)}
+.btn{width:100%;min-height:52px;padding:0 20px;border-radius:var(--radius);font-size:15px;font-weight:600;letter-spacing:-0.01em;display:inline-flex;align-items:center;justify-content:center;gap:10px;transition:background var(--duration) var(--ease),border-color var(--duration) var(--ease),color var(--duration) var(--ease),transform 80ms var(--ease);user-select:none;-webkit-tap-highlight-color:transparent;font-family:var(--font-sans)}
+.btn:active{transform:scale(0.985)}
+.btn:disabled{opacity:0.5;cursor:not-allowed;transform:none}
+.btn-primary{background:var(--text);color:var(--bg)}
+.btn-primary:hover{background:var(--text-2)}
+.btn-secondary{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover{background:var(--surface-2);border-color:var(--border-strong)}
+.btn-ghost{background:transparent;color:var(--dim);min-height:40px;font-size:13px}
+.btn-ghost:hover{color:var(--text);background:var(--surface-2)}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn-row-3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:clamp(20px,5vw,28px);margin-bottom:16px}
+.card.accent{position:relative;overflow:hidden}
+.card.accent::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:var(--text);opacity:0.3}
+.card-label{font-family:var(--font-mono);font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:0.14em;color:var(--dim);margin-bottom:14px}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.stats-grid.col3{grid-template-columns:repeat(3,1fr)}
+.stats-grid.col4{grid-template-columns:repeat(4,1fr)}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px}
+.stat-label{font-family:var(--font-mono);font-size:10px;color:var(--dim);margin-bottom:4px;font-weight:500;text-transform:uppercase;letter-spacing:0.08em}
+.stat-val{font-family:var(--font-num);font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-0.03em;color:var(--text)}
+.stat-val.success{color:var(--success)}
+.stat-val.danger{color:var(--danger)}
+.stat-val.warning{color:var(--warning)}
+.section-title{font-family:var(--font-mono);font-size:11px;font-weight:500;color:var(--dim);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:10px;padding-top:8px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:var(--radius);font-size:13px;font-weight:500;opacity:0;pointer-events:none;transition:opacity var(--duration) var(--ease),transform var(--duration) var(--ease);z-index:100;font-family:var(--font-sans)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.footer{margin-top:auto;padding-top:24px;font-family:var(--font-mono);font-size:11px;color:var(--dim-2);text-align:center;letter-spacing:0.06em}
+.footer a{color:var(--dim);text-decoration:none;border-bottom:1px solid var(--border)}
+.footer a:hover{color:var(--text);border-color:var(--text)}
+.share-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:0.01ms!important;transition-duration:0.01ms!important}}
+
+</style>
+</head>
+<body>
+<div class="app">
+<div class="topbar">
+<div class="brand">
+<div class="brand-mark">議</div>
+<div>議事録整形<div class="brand-meta">MTG / FORMAT</div></div>
+</div>
+<a href="https://otsu-dev-portal.vercel.app" class="icon-btn" title="ポータルへ" aria-label="ポータル">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+</a>
+</div>
+<div class="hero">
+<div class="hero-eyebrow">BUSINESS / MINUTES TO MARKDOWN</div>
+<h1>会議メモを<br>そのままMarkdownに</h1>
+<p>貼り付けて、整形ボタン不要。決定/TODO/課題などのキーワードを自動でセクション化します。</p>
+</div>
+
+<div class="field">
+<div class="field-label"><span>原稿</span><span class="req">プレーンテキスト</span></div>
+<textarea id="src" class="textarea" placeholder="ここに会議メモや録音書き起こしを貼り付けてください。&#10;&#10;空行で段落区切り、箇条書きは「・」「-」で始めると自動認識します。&#10;&#10;「決定:」「TODO:」「アクション:」「課題:」などのキーワードは自動でセクション化します。"></textarea>
+<div class="field-hint">入力中もリアルタイムで整形されます</div>
+</div>
+<div class="btn-row" style="margin-bottom:18px">
+<button class="btn btn-secondary" id="copy">Markdownをコピー</button>
+<button class="btn btn-secondary" id="dl">ファイル保存</button>
+</div>
+<div class="card accent">
+<div class="card-label">整形結果（Markdown）</div>
+<pre id="out" style="font-family:var(--font-mono);font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word;color:var(--text)"></pre>
+</div>
+<div class="share-row">
+<button class="btn btn-ghost" id="share">Xで共有</button>
+<button class="btn btn-ghost" id="clear">クリア</button>
+</div>
+
+<div class="footer">乙＠開発 / otsu_dev — 100本Webアプリチャレンジ #92</div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+const $$=s=>document.querySelectorAll(s);
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(window._tt);window._tt=setTimeout(()=>t.classList.remove('show'),1800)}
+async function copyText(text){try{await navigator.clipboard.writeText(text);toast('コピーしました');}catch(e){toast('コピーに失敗しました');}}
+function shareX(text,url){const u='https://twitter.com/intent/tweet?text='+encodeURIComponent(text)+(url?'&url='+encodeURIComponent(url):'');window.open(u,'_blank','noopener');}
+
+const KEYWORDS = {
+  '決定': '決定事項', '決まったこと': '決定事項', '決定事項': '決定事項',
+  'TODO': 'TODO', 'todo': 'TODO', 'タスク': 'TODO', 'アクション': 'アクションアイテム',
+  'やること': 'TODO', 'やる事': 'TODO',
+  '課題': '課題・懸念', '懸念': '課題・懸念', '問題': '課題・懸念',
+  '次回': '次回までに', '次回まで': '次回までに',
+  '議題': '議題', 'アジェンダ': '議題',
+  '出席': '出席者', '参加': '出席者', '参加者': '出席者', '出席者': '出席者',
+  '日時': '日時', '場所': '場所',
+};
+function format(text){
+  if(!text.trim()) return '';
+  const lines = text.split(/\r?\n/);
+  const out = [];
+  let inSection = null;
+  let firstHeading = false;
+  for(let raw of lines){
+    const line = raw.trim();
+    if(!line){ out.push(''); inSection=null; continue; }
+    let matched = false;
+    for(const k in KEYWORDS){
+      const re = new RegExp('^'+k+'[:：\\s]','i');
+      if(re.test(line) || line.replace(/[:：].*/,'').trim()===k){
+        out.push((firstHeading?'\n':'')+'## '+KEYWORDS[k]);
+        firstHeading = true;
+        inSection = KEYWORDS[k];
+        const rest = line.replace(re,'').trim();
+        if(rest) out.push('- '+rest);
+        matched = true;
+        break;
+      }
+    }
+    if(matched) continue;
+    if(/^[・\-•◦▪︎◆■]\s?/.test(line)){
+      out.push('- '+line.replace(/^[・\-•◦▪︎◆■]\s?/,''));
+    } else if(/^[0-9０-9]+[\.．、)]\s?/.test(line)){
+      out.push(line.replace(/^([0-9０-9]+)[\.．、)]\s?/,'$1. '));
+    } else if(line.length<28 && !line.endsWith('。') && !line.endsWith('.')){
+      if(!firstHeading){ out.push('# '+line); firstHeading=true; }
+      else out.push('### '+line);
+    } else {
+      if(inSection) out.push('- '+line);
+      else out.push(line);
+    }
+  }
+  return out.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+}
+function update(){ $('#out').textContent = format($('#src').value) || '— 整形結果がここに表示されます —'; }
+$('#src').addEventListener('input', update);
+$('#copy').onclick = ()=>{ const t=$('#out').textContent; if(t.startsWith('—')) return toast('原稿を入力してください'); copyText(t); };
+$('#dl').onclick = ()=>{ const t=$('#out').textContent; if(t.startsWith('—')) return toast('原稿を入力してください'); const blob=new Blob([t],{type:'text/markdown'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='minutes-'+new Date().toISOString().slice(0,10)+'.md'; a.click(); };
+$('#clear').onclick = ()=>{ $('#src').value=''; update(); };
+$('#share').onclick = ()=>shareX('議事録整形くんで会議メモがMarkdownになりました #乙開発','https://mtg-formatter.vercel.app');
+update();
+
+</script>
+</body>
+</html>
